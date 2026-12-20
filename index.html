@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@500;700&display=swap">
 <style>
 :root{--ink:#12100e;--paper:#efe6d0;--red:#c0392b;--gold:#d9b45a;--jade:#4aa387}
-html,body{margin:0;height:100%;background:#0c0a08;overflow:hidden;font-family:"Noto Serif SC","Songti SC","Microsoft YaHei",serif;color:var(--paper);-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:#0c0a08;overflow:hidden;font-family:"Noto Serif SC","Songti SC","Microsoft YaHei",serif;color:var(--paper);-webkit-user-select:none;user-select:none;touch-action:manipulation;overscroll-behavior:none}
 canvas{display:block}
 #game canvas{width:100%;height:100%}
 #game,#ov{position:fixed;inset:0}
@@ -160,6 +160,17 @@ input[type=range]{width:150px;accent-color:#d9b45a}
 <div id="dlg"><div class="nm"></div><div class="tx"></div><div class="ch"></div><div class="hint">▼ Space / E / tap</div></div>
 <div id="fade"></div>
 
+<script>
+/* iOS Safari ignores user-scalable=no: block pinch and double-tap zoom explicitly */
+(function(){const o={passive:false};
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),o));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},o);
+let last=0;document.addEventListener('touchend',e=>{const n=Date.now(),t=e.target;
+ const game=t&&t.closest&&(t.closest('#touch')||t.tagName==='CANVAS');
+ if(game&&n-last<350)e.preventDefault();last=n},o);
+document.addEventListener('dblclick',e=>{if(!(e.target.closest&&e.target.closest('input,textarea')))e.preventDefault()},o);
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="sprites.js"></script>
 <script src="game1.js"></script><script src="game2.js"></script><script src="game3.js"></script><script src="game4.js"></script><script src="game5.js"></script><script src="game5b.js"></script><script src="story.js"></script><script src="story2.js"></script><script src="audio.js"></script><script src="game6.js"></script>

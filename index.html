@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Jianghu Chronicle 江湖录 — Pixel Wuxia RPG</title>
+<meta name="claude:search" content="A pixel-art 2.5D open-world wuxia action RPG built with Three.js, with a main storyline, enterable shops, NPC quests, Roam six regions (market town, bamboo grove, jungle, mountains, dungeon, secret passage), fight sect fighters and monsters, level up attributes and discover hidden martial-art combos mixing fists, weapons, inner qi, concealed weapons and mechanisms. Playable with rebindable keyboard keys or a movable virtual touchpad.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@500;700&display=swap">
+<style>
+:root{--ink:#12100e;--paper:#efe6d0;--red:#c0392b;--gold:#d9b45a;--jade:#4aa387}
+html,body{margin:0;height:100%;background:#0c0a08;overflow:hidden;font-family:"Noto Serif SC","Songti SC","Microsoft YaHei",serif;color:var(--paper);-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
+canvas{display:block}
+#game canvas{width:100%;height:100%}
+#game,#ov{position:fixed;inset:0}
+#ov{pointer-events:none;width:100%;height:100%}
+.hud{position:fixed;pointer-events:none;z-index:5}
+#stats{left:12px;top:10px;width:min(250px,46vw);text-shadow:0 1px 3px #000}
+#stats .nm{font-size:15px;font-weight:700;letter-spacing:.04em}
+.bar{height:13px;border:1px solid #000b;background:#0009;border-radius:3px;overflow:hidden;margin-top:4px;position:relative}
+.bar i{display:block;height:100%;width:50%;transition:width .12s}
+.bar b{position:absolute;inset:0;font-size:10px;line-height:13px;text-align:center;font-weight:500;text-shadow:0 0 3px #000}
+#hp i{background:linear-gradient(#e8574a,#a1231a)}
+#qi i{background:linear-gradient(#66d0ff,#2a73c9)}
+#st{height:7px}#st i{background:linear-gradient(#e8dc7a,#a8901c)}#st.low i{background:#c05a2a}#xp{height:7px}#xp i{background:var(--gold)}
+#pchips{margin-top:5px;display:flex;gap:6px;align-items:center;font-size:13px}.pchip{pointer-events:auto;cursor:pointer;background:#14100ccc;border:1px solid #d9b45a88;border-radius:12px;padding:1px 9px;touch-action:manipulation}.pchip2{margin-left:4px;color:#ffe08a}
+#pts{margin-top:5px;font-size:12px;color:var(--gold);display:none}
+#mini{right:10px;top:10px;width:96px;height:96px;border:1px solid #d9b45a88;border-radius:4px}
+#menuBtn{position:fixed;right:116px;top:10px;z-index:8;width:44px;height:44px;border-radius:50%;border:1px solid #d9b45aaa;background:#1b1612cc;color:var(--paper);font-size:20px;cursor:pointer}
+#menuBtn.glow{box-shadow:0 0 0 3px #d9b45a88,0 0 14px #d9b45a;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px #d9b45a22,0 0 22px #d9b45a}}
+#zoneName{right:12px;top:110px;font-size:12px;opacity:.85;text-shadow:0 1px 3px #000}
+#bossbar{left:50%;top:14px;transform:translateX(-50%);width:min(420px,50vw);text-align:center;display:none;text-shadow:0 1px 3px #000;font-size:14px}
+#bossbar .bar{height:11px;margin-top:2px}#bossbar i{background:linear-gradient(#ff9a3c,#b3361b)}
+#combo{left:50%;bottom:22%;transform:translateX(-50%);display:flex;gap:6px;transition:opacity .3s;opacity:0}
+.chip{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;border:2px solid #fff6;box-shadow:0 2px 8px #0009}
+.c1{background:#a8321f}.c2{background:#5f7388}.c3{background:#1f7fb8}.c4{background:#6b3f96}.c5{background:#9a6a1f}
+#toasts{left:50%;top:60px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:90vw}
+.toast{background:#14100ccc;border:1px solid #d9b45a77;padding:6px 14px;border-radius:6px;font-size:14px;text-shadow:0 1px 2px #000;animation:tin .25s,tout .5s 2.6s forwards;text-align:center}
+.toast.warn{border-color:#e0584a;color:#ffb3a8}.toast.good{border-color:#6fe0a8;color:#c8ffe2}.toast.gold{border-color:#ffd36a;color:#ffe9a8;font-size:17px;font-weight:700}
+@keyframes tin{from{transform:translateY(-8px);opacity:0}}@keyframes tout{to{opacity:0}}
+#banner{left:0;right:0;top:26%;text-align:center;opacity:0;pointer-events:none}
+#banner b{display:block;font-family:"Ma Shan Zheng","Noto Serif SC",serif;font-size:min(14vw,84px);font-weight:400;color:#ffeab0;text-shadow:0 3px 14px #000,0 0 30px #c0392b99;letter-spacing:.1em}
+#banner span{font-size:min(4vw,18px);letter-spacing:.35em;text-transform:uppercase;text-shadow:0 2px 6px #000}
+#banner.on{animation:ban 3s forwards}@keyframes ban{0%{opacity:0;transform:scale(1.15)}12%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0}}
+#dn{position:fixed;inset:0;pointer-events:none;z-index:6;overflow:hidden}
+.dn{position:absolute;font-weight:700;font-size:18px;color:#fff;text-shadow:0 0 4px #000,0 2px 2px #000;animation:dn .9s forwards;transform:translate(-50%,-50%)}
+.dn.crit{color:#ffd24a;font-size:26px}.dn.hurt{color:#ff6a5a}.dn.heal{color:#6fe0a8}.dn.poison{color:#b6f06a;font-size:14px}.dn.exp{color:#9fd0ff;font-size:14px}
+@keyframes dn{to{transform:translate(-50%,-190%);opacity:0}}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .3s;z-index:20}#fade.on{opacity:1}
+#hurtfx{position:fixed;inset:0;pointer-events:none;z-index:7;box-shadow:inset 0 0 120px #c0201088;opacity:0;transition:opacity .25s}
+/* touch */
+#touch{position:fixed;inset:0;pointer-events:none;z-index:9;display:none}
+#touch.on{display:block}
+.tc{position:absolute;pointer-events:auto;border-radius:50%;touch-action:none;display:flex;align-items:center;justify-content:center;flex-direction:column;transition:opacity .2s}
+.tb{border:2px solid #fff8;color:#fff;font-weight:700;box-shadow:0 3px 10px #0008,inset 0 0 14px #fff3;backdrop-filter:blur(2px)}
+.tb span{font-size:calc(var(--s)*.38);line-height:1}.tb small{font-size:calc(var(--s)*.15);opacity:.85;margin-top:2px;font-weight:500}
+.tb.down{transform:scale(.9);filter:brightness(1.5)}
+#t_b1{background:#a8321fcc}#t_b2{background:#5f7388cc}#t_b3{background:#1f7fb8cc}#t_b4{background:#6b3f96cc}#t_b5{background:#9a6a1fcc}
+#t_joy{background:radial-gradient(#ffffff22,#ffffff0d);border:2px solid #fff6}
+#stick{width:42%;height:42%;border-radius:50%;background:radial-gradient(#fffd,#fff9);box-shadow:0 2px 8px #0008;pointer-events:none}
+#touch.edit .tc{outline:2px dashed #ffd36a;opacity:1!important;cursor:move}
+#editbar{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:30;display:none;background:#14100cee;border:1px solid var(--gold);border-radius:8px;padding:10px 14px;text-align:center;font-size:14px}
+#editbar.on{display:block}
+
+#quest{left:12px;top:132px;width:min(250px,46vw);font-size:12px;line-height:1.45;text-shadow:0 1px 3px #000;background:#0a080666;border-left:3px solid var(--gold);padding:4px 8px;display:none}
+#quest b{color:var(--gold);font-size:12px}#quest .st{opacity:.9}#quest .rd{color:#9fe8b0}
+#prompt{position:fixed;z-index:12;transform:translate(-50%,-100%);display:none;background:#1a120cee;border:2px solid #ffd36a;color:#fff3c8;padding:5px 12px;border-radius:6px;font-size:14px;font-weight:700;text-shadow:0 1px 2px #000;box-shadow:0 3px 12px #000a;cursor:pointer;white-space:nowrap;animation:bobp 1s infinite alternate}
+#prompt kbd{background:#ffd36a;color:#2a1a0a;border-radius:4px;padding:0 6px;margin-right:6px;font-family:monospace}
+@keyframes bobp{to{margin-top:-5px}}
+#dlg{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(760px,94vw);z-index:22;background:linear-gradient(#2a1e14f5,#16100af8);border:3px solid #d9b45a;border-radius:10px;padding:12px 16px 14px;display:none;box-shadow:0 6px 30px #000c;touch-action:manipulation}
+#dlg .nm{font-family:"Ma Shan Zheng","Noto Serif SC",serif;font-size:22px;color:#ffe08a;margin-bottom:4px}
+#dlg .tx{font-size:16px;line-height:1.6;min-height:52px;color:#f4ead2}
+#dlg .hint{text-align:right;font-size:12px;opacity:.7;animation:bobp 1s infinite alternate}
+#dlg .ch{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#t_b6{background:#1f8a7acc}#t_b7{background:#5a6a8acc}#t_act{background:#c9962acc;font-weight:700}
+.c6{background:#1f8a7a}.c7{background:#5a6a8a}
+.frag{display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border:1px solid #ffffff44;border-radius:4px;margin-right:4px;background:#1d1712;opacity:.4}.frag.on{opacity:1;background:#8f2a1d;border-color:#ffd36a}
+/* menus */
+.ov{position:fixed;inset:0;z-index:25;display:none;background:rgba(12,9,6,.9);overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.ov.on{display:block}
+.panel{max-width:760px;margin:0 auto;padding:16px 14px 40px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;position:sticky;top:0;background:#12100ef2;padding:8px 0;z-index:2}
+.tabs button,.btn{background:#2a211a;color:var(--paper);border:1px solid #d9b45a66;padding:8px 14px;border-radius:6px;font:inherit;font-size:14px;cursor:pointer}
+.tabs button.on,.btn.pri{background:#8f2a1d;border-color:#ffb36a}
+.btn:hover,.tabs button:hover{filter:brightness(1.25)}
+.btn.sm{padding:3px 10px}
+.btn[disabled]{opacity:.35;cursor:default}
+h2{font-family:"Ma Shan Zheng","Noto Serif SC",serif;font-weight:400;font-size:26px;margin:4px 0 8px;color:#ffeab0}
+h3{margin:18px 0 6px;font-size:15px;color:var(--gold);letter-spacing:.08em}
+.row{display:flex;align-items:center;gap:10px;padding:7px 8px;border-bottom:1px solid #ffffff14;font-size:14px}
+.row .grow{flex:1}.row small{opacity:.65;display:block;font-size:12px}
+.card{background:#1d1712;border:1px solid #ffffff1c;border-radius:8px;padding:10px 12px;margin:8px 0}
+.card.lock{opacity:.55}.card .seq{display:flex;gap:4px;margin:6px 0;flex-wrap:wrap}
+.card .seq .chip{width:26px;height:26px;font-size:13px}
+.kbd{display:inline-block;min-width:34px;text-align:center;padding:3px 8px;border:1px solid #d9b45a99;border-bottom-width:3px;border-radius:5px;background:#201812;font-family:monospace;font-size:13px}
+.kbd.wait{background:#8f2a1d}
+input[type=range]{width:150px;accent-color:#d9b45a}
+.seg{display:inline-flex;border:1px solid #d9b45a66;border-radius:6px;overflow:hidden}.seg button{border:0;border-radius:0;background:#2a211a;color:var(--paper);padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}.seg button.on{background:#8f2a1d}
+#title{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at 50% 40%,#2a1b12cc,#0b0806f2);padding:20px}
+#title h1{font-family:"Ma Shan Zheng","Noto Serif SC",serif;font-weight:400;font-size:min(20vw,128px);margin:0;color:#ffeab0;text-shadow:0 4px 24px #c0392b,0 0 60px #c0392b66;letter-spacing:.12em}
+#title .sub{letter-spacing:.5em;text-transform:uppercase;font-size:min(3.2vw,14px);opacity:.85;margin:6px 0 26px}
+#title .btn{font-size:18px;padding:12px 34px;margin:6px;min-width:220px}
+#title p{max-width:520px;font-size:13px;opacity:.75;line-height:1.7;margin-top:22px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<canvas id="ov"></canvas>
+<div id="dn"></div>
+<div id="hurtfx"></div>
+
+<div class="hud" id="stats">
+  <div class="nm"><span id="pname">Wanderer 侠客</span> &nbsp;<span id="plv" style="color:var(--gold)">Lv 1</span></div>
+  <div class="bar" id="hp"><i></i><b></b></div>
+  <div class="bar" id="qi"><i></i><b></b></div>
+  <div class="bar" id="st"><i></i></div>
+  <div class="bar" id="xp"><i></i></div>
+  <div id="pchips"><span id="potH" class="pchip">🍵 0</span><span id="potQ" class="pchip">💧 0</span><span id="coins" class="pchip2">💰 0</span></div>
+  <div id="pts">▲ Attribute points available</div>
+</div>
+<canvas class="hud" id="mini" width="96" height="96"></canvas>
+<button id="menuBtn" title="Menu (Esc / Tab)">☰</button>
+<div class="hud" id="quest"></div>
+<div class="hud" id="zoneName"></div>
+<div class="hud" id="bossbar"><div id="bossname"></div><div class="bar"><i></i></div></div>
+<div class="hud" id="combo"></div>
+<div class="hud" id="toasts"></div>
+<div class="hud" id="banner"><b></b><span></span></div>
+
+<div id="touch">
+  <div class="tc" id="t_joy"><div id="stick"></div></div>
+  <div class="tc tb" id="t_b1" data-b="1"><span>拳</span><small>Strike</small></div>
+  <div class="tc tb" id="t_b2" data-b="2"><span>兵</span><small>Weapon</small></div>
+  <div class="tc tb" id="t_b3" data-b="3"><span>内</span><small>Qi</small></div>
+  <div class="tc tb" id="t_b4" data-b="4"><span>暗</span><small>Hidden</small></div>
+  <div class="tc tb" id="t_b5" data-b="5"><span>关</span><small>Trap</small></div>
+  <div class="tc tb" id="t_b6" data-b="6"><span>轻</span><small>Leap</small></div>
+  <div class="tc tb" id="t_b7" data-b="7"><span>滚</span><small>Roll</small></div>
+  <div class="tc tb" id="t_act"><span>互</span><small>Interact</small></div>
+</div>
+<div id="editbar">Drag any control to move it.<br><button class="btn sm" id="editDone">Done</button> <button class="btn sm" id="editReset">Reset layout</button></div>
+
+<div class="ov" id="menu"><div class="panel">
+  <div class="tabs" id="tabs">
+    <button data-t="status">Status 属性</button><button data-t="journal">Journal 日志</button><button data-t="arts">Arts 武学</button><button data-t="gear">Weapons 兵器</button><button data-t="set">Settings 设置</button><button data-t="help">Help 帮助</button>
+    <button id="closeMenu" style="margin-left:auto">✕ Resume</button>
+  </div>
+  <div id="mbody"></div>
+</div></div>
+
+<div id="title">
+  <h1>江湖录</h1>
+  <div class="sub">Jianghu Chronicle</div>
+  <button class="btn pri" id="btnContinue">Continue 继续</button>
+  <button class="btn pri" id="btnStart">New Journey 新的旅程</button>
+  <p>Roam the martial world. Master fists, blades, inner qi, hidden weapons and cunning mechanisms — and experiment with combos to uncover secret arts.<br><br><i>Keyboard: WASD + J K L U I &nbsp;·&nbsp; Touch: virtual pad (movable in Settings)</i></p>
+</div>
+<div id="prompt"></div>
+<div id="dlg"><div class="nm"></div><div class="tx"></div><div class="ch"></div><div class="hint">▼ Space / E / tap</div></div>
+<div id="fade"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="sprites.js"></script>
+<script src="game1.js"></script><script src="game2.js"></script><script src="game3.js"></script><script src="game4.js"></script><script src="game5.js"></script><script src="game5b.js"></script><script src="story.js"></script><script src="story2.js"></script><script src="audio.js"></script><script src="game6.js"></script>
+</body>
+</html>

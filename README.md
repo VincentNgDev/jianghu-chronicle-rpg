@@ -2,6 +2,8 @@
 
 A 2.5D pixel-art wuxia (武侠) open-world RPG that runs in the browser, built with Three.js.
 
+`threejs` `webgl` `wuxia` `rpg` `pixel-art` `browser-game` `html5-game` `javascript`
+
 **Play:** https://vincentngdev.github.io/jianghu-chronicle-rpg/
 
 ## Features
